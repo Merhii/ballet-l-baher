@@ -1,0 +1,13 @@
+{
+  "name": "blb-rooms",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gen": "node tools/gen.mjs",
+    "dev": "node tools/gen.mjs && wrangler dev --port 8787",
+    "deploy": "node tools/gen.mjs && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.86.0"
+  }
+}

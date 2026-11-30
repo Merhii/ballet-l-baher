@@ -1536,6 +1536,7 @@
             MB('continue', '01', 'Kammel', 'continue your stretch of sea', 'كمّل', 'primary') +
             MB('resume', '01', 'Resume', 'back to the balat', 'رجوع', 'primary') +
             MB('new', '02', 'Ballesh men jdeed', 'new game — a fresh, untiled sea', 'جديد') +
+            MB('friends', '02', 'Ma3 el shabeb', 'play with friends — a room to share', 'شباب') +
             MB('howto', '03', 'Kif bteshtghel', 'how to play', 'كيف') +
             MB('settings', '04', 'E3dadat', 'settings', 'إعدادات') +
             MB('ach', '05', 'Achievements', 'what you have done so far', 'إنجازات') +
@@ -1566,7 +1567,7 @@
     const sheet = intro.querySelector('[data-sheet]');
     const elSum = intro.querySelector('[data-sum]');
     const menuBtns = {};
-    ['continue', 'resume', 'new', 'howto', 'settings', 'ach', 'credits', 'share', 'install', 'quit'].forEach(function (a) {
+    ['continue', 'resume', 'new', 'friends', 'howto', 'settings', 'ach', 'credits', 'share', 'install', 'quit'].forEach(function (a) {
       menuBtns[a] = intro.querySelector('[data-act="' + a + '"]');
     });
     let menuState = { mode: 'main', hasSave: false, summary: null, settings: {} };
@@ -1791,6 +1792,15 @@
       nb.querySelector('.l').firstChild.textContent = m === 'pause' ? 'Start over' : 'Ballesh men jdeed';
       nb.querySelector('.s').textContent = m === 'pause'
         ? 'ballesh men jdeed — a fresh, untiled sea' : 'new game — a fresh, untiled sea';
+      // the room's sea is shared: nobody starts it over for everyone
+      if (menuState.inRoom) nb.hidden = true;
+      // play with friends: only when a room server is set up. Inside a room
+      // the same button takes you back to your own sea.
+      const fb = menuBtns.friends;
+      fb.hidden = !menuState.rooms;
+      fb.querySelector('.l').firstChild.textContent = menuState.inRoom ? 'Back to my sea' : 'Ma3 el shabeb';
+      fb.querySelector('.s').textContent = menuState.inRoom
+        ? 'leave the room for your own game' : 'play with friends — a room to share';
       const s = menuState.summary;
       let cells = '';
       if (s && (s.tiles || s.lira || s.laid)) {
@@ -1871,7 +1881,9 @@
         mode: o.mode || menuState.mode || 'main',
         hasSave: o.hasSave != null ? !!o.hasSave : menuState.hasSave,
         summary: o.summary !== undefined ? o.summary : menuState.summary,
-        settings: Object.assign({}, menuState.settings, o.settings || {})
+        settings: Object.assign({}, menuState.settings, o.settings || {}),
+        rooms: o.rooms != null ? !!o.rooms : menuState.rooms,
+        inRoom: o.inRoom != null ? !!o.inRoom : menuState.inRoom
       };
       openSheet('');
       paintMenu();

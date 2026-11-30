@@ -1276,6 +1276,7 @@
       S.lira += PAY_PER_BALATA;
       S.laid++;
       tiles.add(cellTmp.i, cellTmp.j, 0);
+      if (room.net) room.net.send({ t: 'place', i: cellTmp.i, j: cellTmp.j });
       noteBest();
       achieve('first');
       track('first-balata', { device: IS_TOUCH ? 'touch' : 'desktop' }, 'first-balata');
@@ -1723,6 +1724,152 @@
         }
       });
       updateHint();
+    }
+
+    /* ---- rooms: playing with friends ------------------------------------
+       With ?room=CODE in the link, the sea belongs to the room server (see
+       rooms.js and server/): this game lays tiles and shows them at once,
+       the server confirms them, runs the waves and says which tiles the sea
+       took. The other players are masons in their own fanella with a name
+       over their head. A room is its own session: nothing is saved over the
+       solo game, and lira and upgrades start fresh. */
+    var ROOM = (window.BLB_ROOMS && BLB_ROOMS.config()) || null;
+    var room = { net: null, me: null, others: {}, chip: null, sendT: 0, lastPose: '' };
+    function roomFlags() { return { rooms: !!(window.BLB_ROOMS && BLB_ROOMS.available()), inRoom: !!ROOM }; }
+    function seaFromServer(sea) {
+      sim.load(sea);
+      tiles.clear();
+      sim.forEach(function (tl) { tiles.add(tl.i, tl.j, tl.tier); });
+      pushStats();
+    }
+    function addOther(p) {
+      if (!p || room.others[p.id]) return;
+      var rig = createMason(p.shirt || P.SHIRT, P.HAZARD, 'hard');
+      var pl = skinLooks.player || {};
+      rig.setLook({ skin: pl.skin, denim: pl.denim, hat: pl.hat, hatStyle: pl.hatStyle, scale: pl.scale });
+      rig.setLook({ shirt: p.shirt });
+      scene.add(rig.group);
+      var pose = p.pose || [0, DECK_Y, -11, Math.PI, 0, 0, 0];
+      var o = { id: p.id, name: p.name, rig: rig, tag: BLB_ROOMS.nameTag(p.name || 'Mason'),
+        x: pose[0], y: pose[1], z: pose[2], yaw: pose[3], to: pose.slice() };
+      rig.group.position.set(o.x, o.y, o.z);
+      room.others[p.id] = o;
+      roomCount();
+    }
+    function dropOther(id) {
+      var o = room.others[id];
+      if (!o) return;
+      scene.remove(o.rig.group);
+      if (o.tag.parentNode) o.tag.parentNode.removeChild(o.tag);
+      delete room.others[id];
+      roomCount();
+    }
+    function roomCount() {
+      if (room.chip) room.chip.count(1 + Object.keys(room.others).length);
+    }
+    function startRoom() {
+      if (!ROOM || room.net) return;
+      var meNow = BLB_ROOMS.me();
+      if (!meNow.name) {
+        var asked = window.prompt ? window.prompt('Your name in the room?', '') : '';
+        meNow.name = BLB_ROOMS.setName(asked || ('Mason ' + (100 + Math.floor(Math.random() * 900))));
+      }
+      room.me = meNow;
+      mason.setLook({ shirt: meNow.shirt });              // look to yourself as the others see you
+      room.chip = BLB_ROOMS.chip(ROOM.code, function () { location.href = BLB_ROOMS.link(null); });
+      room.net = BLB_ROOMS.connect({
+        server: ROOM.server, code: ROOM.code, name: meNow.name, shirt: meNow.shirt,
+        status: function (st) { room.chip.status(st); if (st === 'full') hud.toast('That room is full (8 masons).', 'bad'); },
+        on: {
+          welcome: function (m) {
+            room.myId = m.you;
+            for (var id in room.others) dropOther(id);
+            seaFromServer(m.sea);
+            (m.players || []).forEach(addOther);
+            roomCount();
+            hud.toast(m.players && m.players.length
+              ? 'In room ' + ROOM.code + ' with ' + m.players.length + ' other mason' + (m.players.length > 1 ? 's' : '') + '.'
+              : 'Room ' + ROOM.code + ' is yours. Copy the link and send it.', 'info');
+            track('room-join', { others: (m.players || []).length }, 'room-join');
+          },
+          join: function (m) { addOther(m.p); hud.toast((m.p.name || 'A mason') + ' joined.', 'info'); },
+          leave: function (m) {
+            var o = room.others[m.id];
+            if (o) hud.toast((o.name || 'A mason') + ' left.', 'info');
+            dropOther(m.id);
+          },
+          poses: function (m) {
+            (m.p || []).forEach(function (q) {
+              var o = room.others[q[0]];
+              if (o) o.to = q.slice(1);
+            });
+          },
+          tile: function (m) {
+            if (m.by === room.myId || sim.get(m.i, m.j)) return;
+            if (sim.place(m.i, m.j, 0, S.elapsed)) tiles.add(m.i, m.j, 0);
+            // out of order here: the next full sync puts it right
+          },
+          reject: function (m) {
+            if (!sim.get(m.i, m.j)) return;
+            sim.remove(m.i, m.j); tiles.remove(m.i, m.j);
+            S.mortar = Math.min(S.mortarMax, S.mortar + TIERS[0].mortar);
+            S.lira = Math.max(0, S.lira - PAY_PER_BALATA); S.laid = Math.max(0, S.laid - 1);
+            pushStats();
+          },
+          gone: function (m) {
+            var c = m.c || [], n = 0;
+            for (var k = 0; k + 1 < c.length; k += 2) {
+              if (!sim.get(c[k], c[k + 1])) continue;
+              sim.remove(c[k], c[k + 1]); tiles.remove(c[k], c[k + 1]);
+              fx.crumble(cellCentreX(c[k]), TILE_TOP, cellCentreZ(c[k + 1]));
+              n++;
+            }
+            if (n) {
+              S.lost += n;
+              if (crumbleSfxTimer <= 0) { sfx.crumble(); crumbleSfxTimer = 0.4; }
+              if (n >= 4) hud.toast('The sea took ' + n + ' balatat.', 'bad');
+              if (n >= 3) npcEvent('lost');
+              pushStats();
+            }
+          },
+          wear: function (m) {
+            var c = m.c || [];
+            for (var k = 0; k + 2 < c.length; k += 3) tiles.wear({ i: c[k], j: c[k + 1], hp: c[k + 2], maxHp: 1 });
+          },
+          sync: function (m) { seaFromServer(m.sea); }
+        }
+      });
+    }
+    // each frame: send where I am (10 a second, when it changed) and move the others
+    var roomV = new THREE.Vector3();
+    function updateRoom(dt) {
+      if (!room.net) return;
+      room.sendT -= dt;
+      if (room.sendT <= 0) {
+        room.sendT = 0.1;
+        var spd = Math.sqrt(body.vel.x * body.vel.x + body.vel.z * body.vel.z);
+        var pose = { t: 'pos', x: +body.pos.x.toFixed(2), y: +body.pos.y.toFixed(2), z: +body.pos.z.toFixed(2),
+          yaw: +facing.toFixed(2), s: +spd.toFixed(1), w: body.inWater ? 1 : 0, l: mason.state.lay > 0.3 ? 1 : 0 };
+        var key = pose.x + ',' + pose.y + ',' + pose.z + ',' + pose.yaw + ',' + pose.s + ',' + pose.l;
+        if (key !== room.lastPose) { room.lastPose = key; room.net.send(pose); }
+      }
+      var k = clamp(dt * 10, 0, 1), W = window.innerWidth, H = window.innerHeight;
+      for (var id in room.others) {
+        var o = room.others[id], to = o.to;
+        o.x = lerp(o.x, to[0], k); o.y = lerp(o.y, to[1], k); o.z = lerp(o.z, to[2], k);
+        o.yaw = angleTo(o.yaw, to[3], k);
+        o.rig.group.position.set(o.x, o.y, o.z);
+        o.rig.group.rotation.y = o.yaw;
+        o.rig.animate(dt, to[4] || 0, !!to[5], !!to[6]);
+        roomV.set(o.x, o.y + 2.25, o.z).project(camera);
+        var vis = roomV.z < 1 && Math.abs(roomV.x) < 1.1 && Math.abs(roomV.y) < 1.1 &&
+          (o.x - camera.position.x) * (o.x - camera.position.x) + (o.z - camera.position.z) * (o.z - camera.position.z) < 3600;
+        o.tag.style.display = vis ? '' : 'none';
+        if (vis) {
+          o.tag.style.left = ((roomV.x * 0.5 + 0.5) * W).toFixed(0) + 'px';
+          o.tag.style.top = ((-roomV.y * 0.5 + 0.5) * H).toFixed(0) + 'px';
+        }
+      }
     }
 
     function npcSay(npc, kind) {
@@ -2398,7 +2545,9 @@
     function showMainMenu() {
       var sum = menuSummary();
       if (!hasSave) { sum.metres = sum.tiles = sum.laid = sum.lira = 0; }
-      hud.showMenu({ mode: 'main', hasSave: hasSave, summary: sum, settings: menuSettings() });
+      var rf = roomFlags();
+      hud.showMenu({ mode: 'main', hasSave: hasSave && !ROOM, summary: sum, settings: menuSettings(),
+                     rooms: rf.rooms, inRoom: rf.inRoom });
     }
 
     /* Personal best: the most sea this player ever had tiled at once (the
@@ -2543,7 +2692,8 @@
       save();
       releaseLook();
       hud.setPrompt(null);
-      hud.showMenu({ mode: 'pause', summary: menuSummary(), settings: menuSettings() });
+      var rf = roomFlags();
+      hud.showMenu({ mode: 'pause', summary: menuSummary(), settings: menuSettings(), rooms: rf.rooms, inRoom: rf.inRoom });
       updateHint();
     }
     function resume() {
@@ -2601,6 +2751,12 @@
       else if (act === 'pause') pause();
       else if (act === 'quit') quitToMenu();
       else if (act === 'skins') openSkinEditor();
+      else if (act === 'friends' && window.BLB_ROOMS && BLB_ROOMS.available()) {
+        // a fresh room: this page reloads into it; your own sea is saved first
+        if (!ROOM) save();
+        track('room-create', {}, 'room-create');
+        location.href = BLB_ROOMS.link(ROOM ? null : BLB_ROOMS.newCode());
+      }
       else if (act === 'setting' && v) {
         if (v.key === 'sound') setSound(v.value);
         else if (v.key === 'sens') setSens(0.0022 * v.value, true);
@@ -2738,6 +2894,7 @@
       };
     }
     function save() {
+      if (ROOM) { noteBest(); saveBest(); saveAch(); return; }    // a room never overwrites your own sea
       try { localStorage.setItem(SAVE_KEY, JSON.stringify(serialize())); } catch (e) { /* private window */ }
       noteBest(); saveBest(); saveAch();
     }
@@ -2791,6 +2948,7 @@
     function start() {
       if (S.started) return;
       S.started = true;
+      startRoom();
       paused = false;
       sfx.unlock();
       hud.hideIntro();
@@ -2881,7 +3039,8 @@
 
       // --- simulation. Only while playing: behind the main menu the sea would
       // otherwise eat the player's tiles with nobody there and no rent paid.
-      var destroyed = S.started ? sim.update(dt, t) : null;
+      // in a room the server runs the sea and says what it took
+      var destroyed = (S.started && !ROOM) ? sim.update(dt, t) : null;
       if (destroyed && destroyed.length) {
         for (var n = 0; n < destroyed.length; n++) {
           var d = destroyed[n];
@@ -2945,6 +3104,7 @@
       mason.group.rotation.y = lerp(mason.group.rotation.y, facing, clamp(dt * 11, 0, 1));
       var spd = Math.sqrt(body.vel.x * body.vel.x + body.vel.z * body.vel.z);
       mason.animate(dt, spd, body.inWater, mason.state.lay > 0.05);
+      updateRoom(dt);
       if (body.inWater && !S.wasInWater) {
         npcEvent('swim');
         S.health = Math.max(0, S.health - SOAK_HIT);
@@ -3090,7 +3250,8 @@
       damage: damage, pause: pause, resume: resume, onMenu: onMenu, boards: boards,
       settings: SET, foods: FOODS, adSource: function () { return adSource; },
       best: function () { noteBest(); return { metres: best.metres, laid: best.laid }; }, share: shareInfo,
-      achievements: function () { return achList(); }
+      achievements: function () { return achList(); },
+      room: room
     };
   }
 
@@ -3106,7 +3267,8 @@
     if (!window.THREE) { document.getElementById('fatal').hidden = false; return; }
     var hot = window.claude && window.claude.hot;
     if (hot && hot.ready) hot.ready(function (data) { window.__blb = boot((data && data.v === 4) ? data : loadSaved()); });
-    else window.__blb = boot(loadSaved());
+    // in a room the sea comes from the room server, not from your save
+    else window.__blb = boot((window.BLB_ROOMS && BLB_ROOMS.config()) ? null : loadSaved());
   }
 
   window.BLB_GAME = { boot: boot, go: go, TIERS: TIERS, PALETTE: P, PALETTE_CSS: PCSS };

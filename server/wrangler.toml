@@ -1,0 +1,12 @@
+# Ballet l Ba7er rooms: one Durable Object per room runs the shared sea.
+name = "blb-rooms"
+main = "src/index.js"
+compatibility_date = "2026-05-01"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]

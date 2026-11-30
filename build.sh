@@ -9,7 +9,7 @@ cd "$(dirname "$0")"
 mkdir -p dist
 python3 - <<'PY'
 import io, os
-order = ['ads.js', 'physics.js', 'world.js', 'hud.js', 'skins.js', 'game.js']
+order = ['ads.js', 'physics.js', 'world.js', 'hud.js', 'skins.js', 'rooms.js', 'game.js']
 missing = [f for f in order if not os.path.exists(f)]
 if missing:
     raise SystemExit('missing module(s): ' + ', '.join(missing))
