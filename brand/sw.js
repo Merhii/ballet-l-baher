@@ -6,7 +6,7 @@
    - icons and images: from the cache, filled on first use
    - fonts: the saved copy straight away, refreshed in the background */
 var CACHE = 'blb-v1';
-var CORE = ['./', 'ads.json', 'favicon.svg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
+var CORE = ['./', 'ads.json', 'skins.json', 'favicon.svg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(CORE); }).then(function () {
@@ -72,6 +72,6 @@ self.addEventListener('fetch', function (e) {
     return;
   }
   if (url.origin !== location.origin) return;
-  if (/\/ads\.json$/.test(url.pathname)) { e.respondWith(networkFirst(req)); return; }
+  if (/\/(ads|skins)\.json$/.test(url.pathname)) { e.respondWith(networkFirst(req)); return; }
   if (/\.(png|jpg|svg|webmanifest)$/.test(url.pathname)) e.respondWith(cacheFirst(req));
 });

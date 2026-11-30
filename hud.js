@@ -1651,7 +1651,10 @@
           // only on a device unlocked with the owner's debug code
           (st.devUnlocked
             ? '<div class="blb-set"><div class="k">Debug overlay<small>FPS, device and errors on screen</small></div>' +
-              seg('debug', [['on', 'On'], ['off', 'Off']], st.debug ? 'on' : 'off') + '</div>'
+              seg('debug', [['on', 'On'], ['off', 'Off']], st.debug ? 'on' : 'off') + '</div>' +
+              '<div class="blb-set"><div class="k">Skins<small>admin · how you and the regulars look</small></div>' +
+              '<button class="blb-mbtn" type="button" data-act2="skins" style="padding:8px 12px">' +
+                '<span class="l">Edit skins</span></button></div>'
             : '') +
           '</div>' + back;
       } else if (name === 'credits') {
@@ -1711,6 +1714,7 @@
       if (!t) return;
       if (t.hasAttribute('data-back')) { openSheet(''); focusFirst(); return; }
       if (t.getAttribute('data-act2') === 'new') { openSheet(''); onMenu('new'); return; }
+      if (t.getAttribute('data-act2') === 'skins') { openSheet(''); onMenu('skins'); return; }
       const key = t.getAttribute('data-set');
       if (key) {
         const val = t.getAttribute('data-val');

@@ -9,7 +9,7 @@ cd "$(dirname "$0")"
 mkdir -p dist
 python3 - <<'PY'
 import io, os
-order = ['ads.js', 'physics.js', 'world.js', 'hud.js', 'game.js']
+order = ['ads.js', 'physics.js', 'world.js', 'hud.js', 'skins.js', 'game.js']
 missing = [f for f in order if not os.path.exists(f)]
 if missing:
     raise SystemExit('missing module(s): ' + ', '.join(missing))
@@ -107,10 +107,13 @@ if os.path.exists(THREE_SRC):
                 io.open(src, encoding='utf-8').read())
     # the ad list ships with the game; the CMS (cms.html) deliberately does not
     # -- it is the owner's tool and is opened locally from the repo
-    for name in ('ads.json',):
+    # skins.json (how the mason and the regulars look) ships the same way,
+    # and beside the local standalone build so it can be tested
+    for name in ('ads.json', 'skins.json'):
         if os.path.exists(name):
-            io.open(os.path.join('docs', name), 'w', encoding='utf-8').write(
-                io.open(name, encoding='utf-8').read())
+            for out in ('docs', 'dist/standalone'):
+                io.open(os.path.join(out, name), 'w', encoding='utf-8').write(
+                    io.open(name, encoding='utf-8').read())
     # the link-preview image and the app icons (binary: copied byte for byte)
     for name in ('og-image.jpg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'):
         if os.path.exists(os.path.join('brand', name)):

@@ -158,7 +158,7 @@ if (err) { console.error('FATAL loading three:', err.message); process.exit(2); 
 const THREE = sandbox.THREE;
 check('three loaded r128', () => { if (THREE.REVISION !== '128') throw new Error('rev ' + THREE.REVISION); return 'r' + THREE.REVISION; });
 
-for (const f of ['ads.js', 'physics.js', 'world.js', 'hud.js', 'game.js']) {
+for (const f of ['ads.js', 'physics.js', 'world.js', 'hud.js', 'skins.js', 'game.js']) {
   const p = path.join(ROOT, f);
   if (!fs.existsSync(p)) { results.push({ name: 'load ' + f, ok: false, detail: 'FILE MISSING' }); continue; }
   const e = run(p, f);

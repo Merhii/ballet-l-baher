@@ -432,20 +432,22 @@
     box(0.17, 0.05, 0.03, M.dark, 0, 0.11, 0.17, head);            // the moustache
     box(0.05, 0.05, 0.02, M.dark, -0.08, 0.22, 0.17, head);
     box(0.05, 0.05, 0.02, M.dark, 0.08, 0.22, 0.17, head);
-    hatStyle = hatStyle || 'hard';
-    if (hatStyle === 'hard') {
-      box(0.42, 0.10, 0.40, M.hat, 0, 0.38, 0, head);              // hard hat
-      box(0.30, 0.09, 0.30, M.hat, 0, 0.45, 0, head);
-      box(0.40, 0.04, 0.13, M.hat, 0, 0.345, 0.21, head);          // brim
-    } else if (hatStyle === 'cap') {
-      box(0.39, 0.09, 0.37, M.hat, 0, 0.37, -0.01, head);          // flat cap
-      box(0.34, 0.035, 0.16, M.hat, 0, 0.345, 0.22, head);
-    } else if (hatStyle === 'scarf') {
-      box(0.44, 0.34, 0.42, M.hat, 0, 0.20, -0.02, head);          // headscarf
-      box(0.30, 0.22, 0.12, M.hat, 0, 0.02, -0.19, head);
-    } else {
-      box(0.37, 0.09, 0.35, M.dark, 0, 0.345, -0.02, head);        // grey hair
+    // every hat is built and the one worn is shown, so a skin can swap it
+    var hats = { hard: new THREE.Group(), cap: new THREE.Group(), scarf: new THREE.Group(), none: new THREE.Group() };
+    for (var hk in hats) head.add(hats[hk]);
+    box(0.42, 0.10, 0.40, M.hat, 0, 0.38, 0, hats.hard);           // hard hat
+    box(0.30, 0.09, 0.30, M.hat, 0, 0.45, 0, hats.hard);
+    box(0.40, 0.04, 0.13, M.hat, 0, 0.345, 0.21, hats.hard);       // brim
+    box(0.39, 0.09, 0.37, M.hat, 0, 0.37, -0.01, hats.cap);        // flat cap
+    box(0.34, 0.035, 0.16, M.hat, 0, 0.345, 0.22, hats.cap);
+    box(0.44, 0.34, 0.42, M.hat, 0, 0.20, -0.02, hats.scarf);      // headscarf
+    box(0.30, 0.22, 0.12, M.hat, 0, 0.02, -0.19, hats.scarf);
+    box(0.37, 0.09, 0.35, M.dark, 0, 0.345, -0.02, hats.none);     // grey hair
+    function setHat(style) {
+      if (!hats[style]) style = 'none';
+      for (var k in hats) hats[k].visible = k === style;
     }
+    setHat(hatStyle || 'hard');
 
     var armL = limb(-0.34, 0.70, 0, 0.15, 0.56, 0.17, M.skin, hips);
     var armR = limb(0.34, 0.70, 0, 0.15, 0.56, 0.17, M.skin, hips);
@@ -477,7 +479,17 @@
       legL.rotation.x += sw * (Math.sin(state.phase * 1.9) * 0.55 + 0.9);
       legR.rotation.x += sw * (Math.cos(state.phase * 1.9) * 0.55 + 0.9);
     }
-    return { group: g, animate: animate, state: state, materials: M };
+    // a look: { skin, shirt, denim, hat, hatStyle, scale }, any of them
+    function setLook(look) {
+      if (!look) return;
+      if (look.skin != null) M.skin.color.set(look.skin);
+      if (look.shirt != null) M.shirt.color.set(look.shirt);
+      if (look.denim != null) M.denim.color.set(look.denim);
+      if (look.hat != null) M.hat.color.set(look.hat);
+      if (look.hatStyle) setHat(look.hatStyle);
+      if (look.scale > 0) g.scale.setScalar(look.scale);
+    }
+    return { group: g, animate: animate, state: state, materials: M, setLook: setLook };
   }
 
   // ================================================================ boot
@@ -781,6 +793,7 @@
       var skin = new THREE.MeshPhongMaterial({ color: P.SKIN, flatShading: true, shininess: 2, specular: 0x111111 });
       var steel = new THREE.MeshPhongMaterial({ color: 0xb9bec2, flatShading: true, shininess: 60, specular: 0x888888 });
       var wood = new THREE.MeshPhongMaterial({ color: 0x7a5a3a, flatShading: true, shininess: 4, specular: 0x111111 });
+      viewModel.userData.skin = skin;          // follows the player's skin tone
       var arm = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.52), skin);
       arm.position.set(0, -0.055, 0.17);
       var grip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.17), wood);
@@ -944,6 +957,7 @@
     function onKey(e, down) {
       var c = e.code;
       var was = keys[c];
+      if (skinEditor) { keys = {}; return; }        // the skins editor has the keyboard
       // the billboard card: E or Esc puts it away, nothing else gets through
       if (adCardOpen) {
         if (down && !was && (c === 'Escape' || c === 'KeyE' || c === 'KeyP')) hud.hideAdCard();
@@ -998,6 +1012,7 @@
     var orbitId = -1, placeId = -1;
     canvas.addEventListener('pointerdown', function (e) {
       sfx.unlock();
+      if (skinEditor) return;                         // editing looks, not laying tiles
       // a second finger on the scene while one is already looking: ignore it
       if (orbitId !== -1 && e.pointerType !== 'mouse') return;
       // reset the gesture BEFORE anything that can throw, or a failed capture
@@ -1631,6 +1646,84 @@
       rig.group.rotation.y = npc.yaw;
       return npc;
     });
+
+    /* ---- skins: how the mason and every regular look --------------------
+       Defaults are the code above; skins.json (published with the game)
+       overrides them; an admin's unpublished draft overrides that in their
+       own browser. See skins.js. */
+    var skinChars = [{ id: 'player', name: 'You (the mason)',
+      base: { skin: P.SKIN, shirt: P.SHIRT, denim: P.DENIM, hat: P.HAZARD, hatStyle: 'hard', scale: 1 } }]
+      .concat(npcs.map(function (n) {
+        return { id: n.def.id, name: n.def.name, npc: n,
+          base: { skin: P.SKIN, shirt: n.def.shirt, denim: P.DENIM, hat: n.def.hatCol,
+                  hatStyle: n.def.hat || 'hard', scale: n.def.scale || 1 } };
+      }));
+    var skinLooks = {}, skinDraft = false, skinEditor = null, skinWasFirst = false;
+    function skinChar(id) {
+      for (var i = 0; i < skinChars.length; i++) if (skinChars[i].id === id) return skinChars[i];
+      return null;
+    }
+    function applyLook(id, look) {
+      var ch = skinChar(id);
+      if (!ch) return;
+      if (id === 'player') {
+        mason.setLook(look);
+        if (viewModel.userData.skin && look.skin != null) viewModel.userData.skin.color.set(look.skin);
+      } else {
+        ch.npc.rig.setLook(look);
+        ch.npc.def.scale = look.scale;          // speech bubbles and hit sparks follow the size
+      }
+    }
+    function applySkins() {
+      skinChars.forEach(function (ch) {
+        var o = skinLooks[ch.id] || {}, f = {};
+        for (var k in ch.base) f[k] = o[k] != null ? o[k] : ch.base[k];
+        applyLook(ch.id, f);
+      });
+    }
+    function loadSkins() {
+      if (!window.BLB_SKINS) return;
+      BLB_SKINS.load(function (pub) {
+        var draft = dev.unlocked ? BLB_SKINS.readDraft() : null;
+        for (var k in skinLooks) delete skinLooks[k];
+        var src = draft || pub;
+        for (var id in src) skinLooks[id] = src[id];
+        skinDraft = !!draft;
+        applySkins();
+      });
+    }
+    loadSkins();
+    // the editor: admin only, opened from Settings. Third person while it is
+    // open, so you can see yourself; game keys and clicks are held off.
+    function openSkinEditor() {
+      if (!dev.unlocked || !window.BLB_SKINS || skinEditor) return;
+      hud.hideMenu();
+      if (!S.started) start();
+      else if (paused) resume();
+      releaseLook();
+      keys = {}; placing = false;
+      skinWasFirst = firstPerson;
+      if (firstPerson) setView(false, true);
+      skinEditor = BLB_SKINS.createEditor({
+        chars: skinChars.map(function (c) { return { id: c.id, name: c.name, base: c.base }; }),
+        looks: skinLooks, draftOn: skinDraft, apply: applyLook,
+        goTo: function (id) {
+          var ch = skinChar(id);
+          if (!ch || !ch.npc) return;
+          var n = ch.npc, y = n.rig.group.rotation.y;
+          body.teleport(n.pos.x + Math.sin(y) * 2.8, n.pos.y + 0.05, n.pos.z + Math.cos(y) * 2.8);
+          body.vel.set(0, 0, 0);
+          cam.yaw = y;
+        },
+        onDiscard: function () { BLB_SKINS.clearDraft(); loadSkins(); },
+        onClose: function () {
+          skinEditor = null;
+          if (skinWasFirst) setView(true, true);
+          updateHint();
+        }
+      });
+      updateHint();
+    }
 
     function npcSay(npc, kind) {
       var pool = npc.def.lines[kind];
@@ -2507,6 +2600,7 @@
       else if (act === 'resume') resume();
       else if (act === 'pause') pause();
       else if (act === 'quit') quitToMenu();
+      else if (act === 'skins') openSkinEditor();
       else if (act === 'setting' && v) {
         if (v.key === 'sound') setSound(v.value);
         else if (v.key === 'sens') setSens(0.0022 * v.value, true);
