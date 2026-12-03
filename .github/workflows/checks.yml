@@ -72,3 +72,15 @@ jobs:
             echo "::error::docs/ is out of date. Run ./build.sh (or .\build.ps1 on Windows) and commit docs/."
             exit 1
           fi
+
+      # the Windows build must produce exactly what build.sh does
+      - name: build.ps1 matches build.sh
+        run: |
+          cp -R dist "$RUNNER_TEMP/dist-sh"
+          pwsh -NoProfile -File build.ps1
+          if ! diff -r "$RUNNER_TEMP/dist-sh" dist > /dev/null || ! git diff --quiet -- docs || [ -n "$(git status --porcelain -- docs)" ]; then
+            diff -rq "$RUNNER_TEMP/dist-sh" dist || true
+            git status --short -- docs
+            echo "::error::build.ps1 output differs from build.sh. Keep the two scripts in step."
+            exit 1
+          fi
