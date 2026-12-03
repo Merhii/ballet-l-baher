@@ -43,11 +43,37 @@ if os.path.exists(THREE_SRC):
         '<script>/* three.js r128 (MIT) */\n' + three + '\n</script>')
     if 'cdnjs' in body:
         raise SystemExit('standalone build still references a CDN')
-    desc = ('Tile the Mediterranean off the Saida corniche while the sea takes '
-            'your edges back. A 3D browser game of the Lebanese saying.')
+    desc = (u'Free 3D browser game of the Lebanese saying \u0628\u0644\u0651\u0637 '
+            u'\u0627\u0644\u0628\u062d\u0631, "go tile the sea". Lay tiles over the '
+            u'Mediterranean off the Saida corniche while the waves take them back.')
     # where the game lives: link previews need absolute URLs. Change here for a new domain.
     site = 'https://balletlba7er.com/'
     og_title = u'Ballet l Ba7er — بلّط البحر'
+    # the browser-tab and search-result title: name, Arabic name, and what it is
+    page_title = u'Ballet l Ba7er (بلّط البحر) — Tile the Sea, a Free 3D Browser Game'
+    # search engines and AI assistants: structured data, plus the crawlable
+    # files (about page, robots.txt, sitemap.xml, llms.txt) in seo/
+    jsonld = io.open('seo/game.jsonld', encoding='utf-8').read().strip()
+    if '</' in jsonld:
+        raise SystemExit('seo/game.jsonld must not contain "</"')
+    # the canvas has no words a crawler can read: the shell's title goes, the
+    # real one is set in <head>, and a plain summary with a link to the about
+    # page sits in the page for anyone (or anything) that cannot run the game
+    body = body.replace('<title>Ballet l Ba7er</title>', '', 1)
+    body = body.replace(
+        '<div id="fatal" hidden>',
+        '<noscript><div style="position:fixed;inset:0;z-index:95;display:grid;place-content:center;'
+        'gap:10px;padding:24px;background:#0b3a4f;color:#edf6f3;text-align:center">'
+        u'<h1 style="margin:0;color:#f2b733">Ballet l Ba7er — بلّط البحر</h1>'
+        '<p style="max-width:42ch;margin:0 auto;font-size:17px;line-height:1.5">A free 3D browser game '
+        u'of the Lebanese saying "go tile the sea": lay tiles out over the Mediterranean off the '
+        'Saida corniche while the waves take them back. It needs JavaScript and WebGL to run.</p>'
+        '<p><a href="about/" style="color:#f2b733">About the game, the saying and how to play</a></p>'
+        '</div></noscript>\n<div id="fatal" hidden>', 1)
+    body = body.replace(
+        'or switch hardware acceleration back on.</p>',
+        'or switch hardware acceleration back on.</p>\n  <p><a href="about/" style="color:#f2b733">'
+        'About the game and how to play</a></p>', 1)
     # Umami visitor stats (no cookies). Paste the website ID from the Umami
     # dashboard; empty means no tracking script is added. data-domains keeps
     # localhost and file:// test runs out of the numbers.
@@ -60,14 +86,19 @@ if os.path.exists(THREE_SRC):
     head = (
         '<meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
-        '<meta name="description" content="' + desc + '">'
+        '<title>' + page_title + '</title>'
+        '<meta name="description" content="' + desc.replace('"', '&quot;') + '">'
+        '<meta name="robots" content="index,follow,max-image-preview:large">'
+        '<meta name="author" content="Karim Merhi">'
         '<meta name="theme-color" content="#0b3a4f">'
         '<link rel="canonical" href="' + site + '">'
         '<meta property="og:type" content="website">'
         '<meta property="og:site_name" content="Ballet l Ba7er">'
         '<meta property="og:title" content="' + og_title + '">'
         '<meta property="og:url" content="' + site + '">'
-        '<meta property="og:description" content="' + desc + '">'
+        '<meta property="og:description" content="' + desc.replace('"', '&quot;') + '">'
+        '<meta property="og:locale" content="en_US">'
+        '<meta property="og:locale:alternate" content="ar_LB">'
         '<meta property="og:image" content="' + site + 'og-image.jpg">'
         '<meta property="og:image:type" content="image/jpeg">'
         '<meta property="og:image:width" content="1200">'
@@ -75,7 +106,7 @@ if os.path.exists(THREE_SRC):
         '<meta property="og:image:alt" content="Blue tiles laid out into the sea off the Saida corniche, with the title Ballet l Ba7er">'
         '<meta name="twitter:card" content="summary_large_image">'
         '<meta name="twitter:title" content="' + og_title + '">'
-        '<meta name="twitter:description" content="' + desc + '">'
+        '<meta name="twitter:description" content="' + desc.replace('"', '&quot;') + '">'
         '<meta name="twitter:image" content="' + site + 'og-image.jpg">'
         '<link rel="icon" type="image/svg+xml" href="favicon.svg">'
         '<link rel="mask-icon" href="favicon.svg" color="#0b3a4f">'
@@ -86,6 +117,8 @@ if os.path.exists(THREE_SRC):
         '<meta name="apple-mobile-web-app-capable" content="yes">'
         '<meta name="apple-mobile-web-app-title" content="Ballet l Ba7er">'
         '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'
+        '<link rel="sitemap" type="application/xml" href="sitemap.xml">'
+        '<script type="application/ld+json">' + jsonld + '</script>'
         + umami + HEAD_RESET)
     page = ('<!doctype html><html lang="en"><head>' + head + '</head><body>'
             + body + '</body></html>')
@@ -131,6 +164,15 @@ if os.path.exists(THREE_SRC):
                     b.write(a.read())
             elif os.path.exists(dst):
                 os.remove(dst)
+    # for search engines and AI assistants: the about page is the words the
+    # canvas cannot give them; robots.txt, the sitemap and llms.txt point at it
+    for name in ('robots.txt', 'sitemap.xml', 'llms.txt'):
+        io.open(os.path.join('docs', name), 'w', encoding='utf-8').write(
+            io.open(os.path.join('seo', name), encoding='utf-8').read())
+    if not os.path.isdir('docs/about'):
+        os.makedirs('docs/about')
+    io.open('docs/about/index.html', 'w', encoding='utf-8').write(
+        io.open('seo/about.html', encoding='utf-8').read())
     for stale in ('docs/cms.html', 'docs/ads.js'):
         if os.path.exists(stale):
             os.remove(stale)

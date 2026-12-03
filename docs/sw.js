@@ -62,9 +62,12 @@ self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
-  // the game page itself, however it was opened (?v=..., #...)
+  // the game page itself, however it was opened (?v=..., ?room=..., #...).
+  // Other pages (the about page) keep their own cache entry, so they never
+  // overwrite the saved game.
   if (req.mode === 'navigate' && url.origin === location.origin) {
-    e.respondWith(networkFirst(req, './'));
+    var scope = new URL(self.registration.scope).pathname;
+    e.respondWith(networkFirst(req, url.pathname === scope ? './' : url.origin + url.pathname));
     return;
   }
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {

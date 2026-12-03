@@ -1663,6 +1663,7 @@
           '<p>A game of the Lebanese saying <i>ballet l ba7er</i>. Set on the Saida corniche, ' +
           'with Qalaat al-Bahr on its causeway and Jazirat Ziri on the horizon.</p>' +
           '<p>Every mesh, texture and sound is generated at runtime. Three.js r128 (MIT).</p>' +
+          '<p><a href="https://balletlba7er.com/about/" target="_blank" rel="noopener">About the game and the saying</a></p>' +
           '<h4>Made by</h4><p class="blb-links">' +
             '<a href="' + CONTACT.github + '" target="_blank" rel="noopener">GitHub · ' +
               esc(CONTACT.github.replace(/^https?:\/\//, '')) + '</a>' +

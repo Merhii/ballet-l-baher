@@ -1,0 +1,48 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://balletlba7er.com/#website",
+      "url": "https://balletlba7er.com/",
+      "name": "Ballet l Ba7er",
+      "alternateName": ["بلّط البحر", "Ballet el Ba7er", "Ballet l Bahr", "Tile the Sea"],
+      "inLanguage": "en",
+      "publisher": { "@id": "https://balletlba7er.com/#author" }
+    },
+    {
+      "@type": ["VideoGame", "WebApplication"],
+      "@id": "https://balletlba7er.com/#game",
+      "name": "Ballet l Ba7er",
+      "alternateName": ["بلّط البحر", "Ballet el Ba7er", "Ballet l Bahr", "Tile the Sea"],
+      "url": "https://balletlba7er.com/",
+      "description": "A free 3D browser game of the Lebanese saying بلّط البحر (\"go tile the sea\", go do something pointless). You play a mason on the Saida corniche in Lebanon, shovelling mortar and laying tiles out over the Mediterranean while the waves break your edges back.",
+      "image": "https://balletlba7er.com/og-image.jpg",
+      "screenshot": "https://balletlba7er.com/og-image.jpg",
+      "genre": ["Casual", "Sandbox", "Simulation", "Building"],
+      "gamePlatform": ["Web browser", "PC", "Mobile"],
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Any (runs in a WebGL browser: Chrome, Safari, Firefox, Edge)",
+      "playMode": ["SinglePlayer", "MultiPlayer"],
+      "numberOfPlayers": { "@type": "QuantitativeValue", "minValue": 1 },
+      "inLanguage": "en",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD", "availability": "https://schema.org/InStock" },
+      "gameLocation": {
+        "@type": "Place",
+        "name": "Saida (Sidon) corniche, Lebanon",
+        "address": { "@type": "PostalAddress", "addressLocality": "Saida", "addressCountry": "LB" }
+      },
+      "keywords": "ballet l ba7er, بلط البحر, tile the sea, Lebanese game, Saida, Sidon, Sidon Sea Castle, Lebanon browser game, free 3D browser game, three.js game, Lebanese saying",
+      "author": { "@id": "https://balletlba7er.com/#author" },
+      "creator": { "@id": "https://balletlba7er.com/#author" },
+      "subjectOf": { "@type": "WebPage", "url": "https://balletlba7er.com/about/" }
+    },
+    {
+      "@type": "Person",
+      "@id": "https://balletlba7er.com/#author",
+      "name": "Karim Merhi",
+      "sameAs": ["https://github.com/Merhii", "https://www.linkedin.com/in/karimmerhi"]
+    }
+  ]
+}

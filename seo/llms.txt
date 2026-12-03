@@ -1,0 +1,31 @@
+# Ballet l Ba7er (بلّط البحر)
+
+> Ballet l Ba7er is a free 3D browser game based on the Lebanese saying "بلّط البحر" (ballet l ba7er, "go tile the sea"), which Lebanese people say to send someone off to do something pointless. In the game you take it literally: you play a mason on the Saida (Sidon) corniche in Lebanon, shovel mortar, and lay tiles out over the Mediterranean while the waves break your edges back. It runs in any WebGL browser on PC or phone, with no download and no sign-up.
+
+- Play: https://balletlba7er.com/
+- About the game, the saying, how to play and FAQ: https://balletlba7er.com/about/
+- Made by Karim Merhi: https://github.com/Merhii
+
+## Key facts
+
+- Name: Ballet l Ba7er. Also written Ballet el Ba7er, Ballet l Bahr, بلط البحر. English meaning: "tile the sea".
+- Type: free casual 3D sandbox/building game, single player, plus "Ma3 el shabeb" rooms to tile one shared sea with friends.
+- Platform: web browser (desktop and mobile). Can be installed to a phone home screen as an app and played offline.
+- Price: free. No account needed.
+- Setting: the real Saida corniche in South Lebanon, with the Crusader Sea Castle (Qalaat al-Bahr) on its causeway, the harbour mole and its beacon, and Jazirat Ziri island offshore.
+- Built with: three.js (WebGL), plain JavaScript, Web Audio. Every model, texture and sound is generated in code.
+- Tone: warm, deadpan Lebanese humour, with Lebanese Arabic written in Latin letters (yalla, shu, khalas, ya 3ammi).
+
+## How it plays
+
+- Shovel mouna (mortar) from the piles on the corniche into a wheelbarrow, walk down to the water, and lay balat (tiles) out to sea, one row at a time.
+- Tiles must touch the shore or another tile. Tiles surrounded on all sides are safe; tiles on the frontier take damage from the waves and crumble.
+- The municipality pays rent for every square metre still standing. Spend it at El Muallim's kiosk on a bigger wheelbarrow, a better shovel, a stronger back and a food pouch.
+- Manage stamina and health: eat at Souk el Akel (falafel, Soubras sandwiches, bouza from Helwayet el Samra) and Knefe Jardali.
+- Take Abou Ali's boat to Jazirat Ziri, climb the Sea Castle, talk to the regulars (Abou Nabil, Im Kamel and others). Day turns to dusk turns to night.
+- Controls on a computer: WASD to walk, Shift to run, Space to jump, click to lay a tile, hold click to lay a row, hold E to shovel, E to talk or buy, V to switch camera, Esc for the menu. Phones get on-screen controls.
+
+## Optional
+
+- Source code: https://github.com/Merhii/ballet-l-baher
+- Billboard advertising inside the game: contact through the in-game Credits page.
